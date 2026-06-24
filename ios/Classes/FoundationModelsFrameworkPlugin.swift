@@ -365,6 +365,13 @@ import AppKit
                 role = "response"
                 segmentsText = response.segments.map(serializeSegment)
                 content = segmentsText.joined(separator: "\n")
+            @unknown default:
+                // Handle transcript entry kinds added in newer SDKs (e.g. `.reasoning`
+                // introduced in the Xcode 27 / iOS 26+ SDK) without breaking the build.
+                role = "unknown"
+                let description = String(describing: entry)
+                segmentsText = [description]
+                content = description
             }
 
             return TranscriptEntry(id: entry.id, role: role, content: content, segments: segmentsText)
@@ -378,6 +385,10 @@ import AppKit
             return textSegment.content
         case .structure(let structuredSegment):
             return String(describing: structuredSegment.content)
+        @unknown default:
+            // Handle transcript segment kinds added in newer SDKs (e.g. `.attachment`
+            // and `.custom` introduced in the Xcode 27 / iOS 26+ SDK).
+            return String(describing: segment)
         }
     }
     @available(iOS 26.0, macOS 15.0, *)
@@ -430,6 +441,9 @@ import AppKit
                 return FoundationModelsError.requestFailed("Unsupported guide")
             case .unsupportedLanguageOrLocale(_):
                 return FoundationModelsError.requestFailed("Unsupported language or locale")
+            @unknown default:
+                // Handle generation error cases added in newer SDKs without breaking the build.
+                return FoundationModelsError.requestFailed("Generation failed")
             }
         }
 
