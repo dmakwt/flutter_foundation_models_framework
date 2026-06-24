@@ -1,3 +1,12 @@
+## 0.2.2
+
+### 🐛 Bug Fixes
+- **Fixed Xcode 27 build failure** ("switch must be exhaustive") in the iOS and macOS plugins. The Xcode 27 SDK adds new cases to the non-frozen Foundation Models enums `Transcript.Entry` (`.reasoning`) and `Transcript.Segment` (`.attachment`, `.custom`), which broke the exhaustive `switch` statements in `serializeSegment` and `mapTranscriptEntries`.
+- Added `@unknown default` clauses to all `switch` statements over non-frozen Apple framework enums (`Transcript.Entry`, `Transcript.Segment`, and `LanguageModelSession.GenerationError`) so the plugin keeps compiling as Apple adds enum cases in future SDKs.
+
+### ✨ Improvements
+- **First-class handling of reasoning transcripts on Xcode 27+.** When built with a Swift 6.4+ toolchain (Xcode 27+), `.reasoning` transcript entries are serialized with a dedicated `reasoning` role and their segments are mapped just like other entries, and `.attachment`/`.custom` segments are serialized explicitly. This is gated behind `#if compiler(>=6.4)` so the plugin continues to build on Xcode 26 (where those cases do not exist), falling back to the `@unknown default` behavior there.
+
 ## 0.2.1
 
 ### 📚 Documentation Improvements

@@ -365,6 +365,21 @@ import AppKit
                 role = "response"
                 segmentsText = response.segments.map(serializeSegment)
                 content = segmentsText.joined(separator: "\n")
+            #if compiler(>=6.4)
+            // `.reasoning` was added to `Transcript.Entry` in the Xcode 27 / macOS 26+ SDK.
+            // Gate it on the Swift 6.4+ toolchain (Xcode 27+) so this still builds on
+            // Xcode 26, where the case does not exist; older toolchains use `@unknown default`.
+            case .reasoning(let reasoning):
+                role = "reasoning"
+                segmentsText = reasoning.segments.map(serializeSegment)
+                content = segmentsText.joined(separator: "\n")
+            #endif
+            @unknown default:
+                // Handle any further entry kinds added in future SDKs without breaking the build.
+                role = "unknown"
+                let description = String(describing: entry)
+                segmentsText = [description]
+                content = description
             }
 
             return TranscriptEntry(id: entry.id, role: role, content: content, segments: segmentsText)
@@ -378,6 +393,18 @@ import AppKit
             return textSegment.content
         case .structure(let structuredSegment):
             return String(describing: structuredSegment.content)
+        #if compiler(>=6.4)
+        // `.attachment` and `.custom` were added to `Transcript.Segment` in the
+        // Xcode 27 / macOS 26+ SDK. Gate them on the Swift 6.4+ toolchain (Xcode 27+) so
+        // this still builds on Xcode 26; older toolchains use `@unknown default`.
+        case .attachment(let attachmentSegment):
+            return String(describing: attachmentSegment)
+        case .custom(let customSegment):
+            return String(describing: customSegment)
+        #endif
+        @unknown default:
+            // Handle any further segment kinds added in future SDKs.
+            return String(describing: segment)
         }
     }
     @available(iOS 26.0, macOS 26.0, *)
@@ -430,6 +457,9 @@ import AppKit
                 return FoundationModelsError.requestFailed("Unsupported guide")
             case .unsupportedLanguageOrLocale(_):
                 return FoundationModelsError.requestFailed("Unsupported language or locale")
+            @unknown default:
+                // Handle generation error cases added in newer SDKs without breaking the build.
+                return FoundationModelsError.requestFailed("Generation failed")
             }
         }
 
