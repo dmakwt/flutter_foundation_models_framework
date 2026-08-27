@@ -365,6 +365,11 @@ import AppKit
                 role = "response"
                 segmentsText = response.segments.map(serializeSegment)
                 content = segmentsText.joined(separator: "\n")
+            @unknown default:
+                role = "unknown"
+                let description = String(describing: entry)
+                segmentsText = [description]
+                content = description
             }
 
             return TranscriptEntry(id: entry.id, role: role, content: content, segments: segmentsText)
@@ -378,6 +383,8 @@ import AppKit
             return textSegment.content
         case .structure(let structuredSegment):
             return String(describing: structuredSegment.content)
+        @unknown default:
+            return String(describing: segment)
         }
     }
     @available(iOS 26.0, macOS 26.0, *)
